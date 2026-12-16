@@ -26,6 +26,17 @@
     screens['나의 기록']=()=>mine()+'<button id="lockDevice">이 기기에서 잠그기</button>'
     document.addEventListener('click',e=>{if(e.target.id==='lockDevice'){localStorage.removeItem(storage);location.replace('./')}})
    })
+   if(invite&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
+    const tip=document.createElement('aside')
+    tip.style='padding:16px;border-radius:12px;background:var(--surface);margin-top:16px;word-break:keep-all'
+    tip.innerHTML='<strong>홈 화면에 추가하기</strong><p>브라우저의 공유 또는 메뉴에서 홈 화면에 추가하세요. 앱에서 키를 다시 물으면 복사한 키를 붙여 넣으세요.</p><button class="action">전용 키 복사</button>　<button>닫기</button>'
+    tip.querySelector('button').onclick=async e=>{
+     const button=e.currentTarget
+     try{await navigator.clipboard.writeText(code);button.textContent='복사됨'}catch{prompt('전용 키를 복사하세요.',code)}
+    }
+    tip.lastElementChild.onclick=()=>tip.remove()
+    document.querySelector('header').after(tip)
+   }
   }catch(error){
    if(!gate.isConnected)document.body.replaceChildren(gate)
    gate.hidden=false
