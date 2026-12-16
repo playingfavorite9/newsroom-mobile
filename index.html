@@ -7,14 +7,19 @@
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="뉴스국">
 <title>뉴스국</title>
 <link rel="manifest" href="./app.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="icon" href="./icon-192.png">
 <style>
+:root{--top-inset:env(safe-area-inset-top,0px);--top-guard:calc(var(--top-inset) + 14px);scroll-padding-top:calc(var(--top-guard) + 10px);background:var(--bg,#101416)}
+/* Keep scrolling content out of the status bar and its blurred lower edge. */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--top-guard);background:var(--bg,#101416);pointer-events:none;z-index:10}
+body>header{padding-top:calc(var(--top-guard) + 16px)}
 body{background:#101416;color:#f1eee6;font:16px/1.6 system-ui,sans-serif;margin:auto}
-#gate{width:min(84%,352px);margin:17vh auto 0;word-break:keep-all}
+#gate{width:min(84%,352px);margin:max(17vh,calc(var(--top-guard) + 16px)) auto 0;word-break:keep-all}
 #gate img{width:64px;border:1px solid #353e42;border-radius:16px}
 #gate h1{font-size:32px;margin:16px 0 4px}
 #gate p{color:#abb6b9;margin:0 0 28px}
