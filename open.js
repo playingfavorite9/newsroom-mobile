@@ -1,0 +1,38 @@
+(async()=>{
+ const gate=document.getElementById('gate'),input=document.getElementById('access'),msg=document.getElementById('msg')
+ const storage='newsroom-mobile-device-v1'
+ const invite=location.hash.match(/^#unlock=([a-f0-9]{32})$/)?.[1]
+ if(invite)history.replaceState(null,'',location.pathname)
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ async function unlock(value){
+  try{
+   if(!crypto.subtle)throw Error('HTTPS 연결이 필요합니다.')
+   const code=value.toLowerCase().replace(/[\s-]/g,'')
+   if(!/^[a-f0-9]{32}$/.test(code))throw Error('전용 키 32자리를 확인해 주세요.')
+   const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+   const response=await fetch('./edition.bin',{cache:'no-store'})
+   if(!response.ok)throw Error('자료를 불러올 수 없습니다. 잠시 후 다시 열어 주세요.')
+   const raw=new Uint8Array(await response.arrayBuffer())
+   const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
+   const {css,js,c,feed,records,reports}=JSON.parse(new TextDecoder().decode(bytes))
+   const run=new Function('c','records','feed','ev','mobileReports','installMobileMenu',js)
+   localStorage.setItem(storage,code)
+   input.value=''
+   gate.remove()
+   const style=document.createElement('style');style.textContent=css;document.head.append(style)
+   document.body.innerHTML='<header></header><main></main><nav aria-label="주 메뉴"></nav><div id="toast" role="status"></div>'
+   run(c,records,feed,null,reports,screens=>{
+    const mine=screens['나의 기록']
+    screens['나의 기록']=()=>mine()+'<button id="lockDevice">이 기기에서 잠그기</button>'
+    document.addEventListener('click',e=>{if(e.target.id==='lockDevice'){localStorage.removeItem(storage);location.replace('./')}})
+   })
+  }catch(error){
+   if(!gate.isConnected)document.body.replaceChildren(gate)
+   gate.hidden=false
+   msg.textContent=error.name==='OperationError'?'전용 키가 맞지 않습니다.':error.message
+  }
+ }
+ gate.onsubmit=e=>{e.preventDefault();unlock(input.value)}
+ const saved=invite||localStorage.getItem(storage)
+ if(saved)await unlock(saved);else gate.hidden=false
+})()
