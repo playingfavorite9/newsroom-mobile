@@ -37,14 +37,30 @@
      lastCheck=Date.now()
      if(data.slice(0,12).every((b,i)=>b===raw[i]))return
      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
-     refreshBriefs(JSON.parse(new TextDecoder().decode(plain)).feed)
+     const next=JSON.parse(new TextDecoder().decode(plain))
+     refreshBriefs(next.feed)
+     if(next.js!==js||next.css!==css||JSON.stringify([next.records,next.feed.ideas,next.reports])!==JSON.stringify([records,feed.ideas,reports])){
+      if(['','#보도실','#기록실','#기자수첩','#투자 아이디어'].includes(decodeURIComponent(location.hash))){
+       location.reload()
+       return
+      }
+      if(!document.getElementById('refreshEdition')){
+       const update=document.createElement('button')
+       update.id='refreshEdition'
+       update.textContent='새 발행본 보기 ↻'
+       update.className='action'
+       update.onclick=()=>location.reload()
+       document.querySelector('header').after(update)
+      }
+     }
      raw.set(data.slice(0,12))
     }catch{/* Keep reading the last verified edition while offline. */}
     finally{checking=false}
    }
    document.addEventListener('visibilitychange',syncBriefs)
+   if(typeof setInterval==='function')setInterval(syncBriefs,300000)
    document.addEventListener('click',e=>{
-    if(['가담항설','기록실'].includes(e.target.closest('[data-to]')?.dataset.to))syncBriefs()
+    if(['가담항설','기록실','보도실','기자수첩','투자 아이디어'].includes(e.target.closest('[data-to]')?.dataset.to))syncBriefs()
    })
    if(invite&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
     const tip=document.createElement('aside')
