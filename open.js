@@ -15,16 +15,36 @@
    const raw=new Uint8Array(await response.arrayBuffer())
    const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
    const {css,js,c,feed,records,reports}=JSON.parse(new TextDecoder().decode(bytes))
-   const run=new Function('c','records','feed','ev','mobileReports','installMobileMenu',js)
+   const run=new Function('c','records','feed','ev','mobileReports','installMobileMenu',js+'\n;return typeof refreshBriefFeed==="function"?refreshBriefFeed:()=>{}')
    localStorage.setItem(storage,code)
    input.value=''
    gate.remove()
    const style=document.createElement('style');style.textContent=css;document.head.append(style)
    document.body.innerHTML='<header></header><main></main><nav aria-label="주 메뉴"></nav><div id="toast" role="status"></div>'
-   run(c,records,feed,null,reports,screens=>{
+   const refreshBriefs=run(c,records,feed,null,reports,screens=>{
     const mine=screens['나의 기록']
     screens['나의 기록']=()=>mine()+'<button id="lockDevice">이 기기에서 잠그기</button>'
     document.addEventListener('click',e=>{if(e.target.id==='lockDevice'){localStorage.removeItem(storage);location.replace('./')}})
+   })
+   let lastCheck=Date.now(),checking=false
+   async function syncBriefs(){
+    if(document.hidden||checking||Date.now()-lastCheck<60000)return
+    checking=true
+    try{
+     const res=await fetch('./edition.bin',{cache:'no-store'})
+     if(!res.ok)return
+     const data=new Uint8Array(await res.arrayBuffer())
+     lastCheck=Date.now()
+     if(data.slice(0,12).every((b,i)=>b===raw[i]))return
+     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+     refreshBriefs(JSON.parse(new TextDecoder().decode(plain)).feed)
+     raw.set(data.slice(0,12))
+    }catch{/* Keep reading the last verified edition while offline. */}
+    finally{checking=false}
+   }
+   document.addEventListener('visibilitychange',syncBriefs)
+   document.addEventListener('click',e=>{
+    if(['가담항설','기록실'].includes(e.target.closest('[data-to]')?.dataset.to))syncBriefs()
    })
    if(invite&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
     const tip=document.createElement('aside')
