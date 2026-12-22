@@ -39,8 +39,8 @@
      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
      const next=JSON.parse(new TextDecoder().decode(plain))
      refreshBriefs(next.feed)
-     if(next.js!==js||next.css!==css||JSON.stringify([next.records,next.feed.ideas,next.reports])!==JSON.stringify([records,feed.ideas,reports])){
-      if(['','#보도실','#기록실','#기자수첩','#투자 아이디어'].includes(decodeURIComponent(location.hash))){
+     if(next.js!==js||next.css!==css||JSON.stringify([next.records,next.reports])!==JSON.stringify([records,reports])){
+      if(['','#보도실','#기록실','#기자수첩'].includes(decodeURIComponent(location.hash))){
        location.reload()
        return
       }
@@ -60,7 +60,7 @@
    document.addEventListener('visibilitychange',syncBriefs)
    if(typeof setInterval==='function')setInterval(syncBriefs,300000)
    document.addEventListener('click',e=>{
-    if(['가담항설','기록실','보도실','기자수첩','투자 아이디어'].includes(e.target.closest('[data-to]')?.dataset.to))syncBriefs()
+    if(['가담항설','기록실','보도실','기자수첩'].includes(e.target.closest('[data-to]')?.dataset.to))syncBriefs()
    })
    if(invite&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches){
     const tip=document.createElement('aside')
